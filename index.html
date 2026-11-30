@@ -15,6 +15,8 @@
 #course-news summary{cursor:pointer;font-weight:700}
 #news-posts article+article{border-top:1px solid #ddcfe5}
 #news-posts p{white-space:pre-wrap;overflow-wrap:anywhere}
+.legal-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.25rem;padding:1rem;text-align:center}
+.legal-footer a{color:inherit;text-decoration:underline}
 </style>
 </head>
 <body><main>
@@ -112,6 +114,10 @@
 <div id="news-posts"></div>
 </details>
 </main>
+<footer class="legal-footer" aria-label="Rechtliche Informationen">
+  <a href="https://nyradatenschutz.netlify.app" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+  <a href="https://nyraimpressum.netlify.app" target="_blank" rel="noopener noreferrer">Impressum</a>
+</footer>
 <script src="config.js"></script>
 <script>
 const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
