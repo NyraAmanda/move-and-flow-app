@@ -192,7 +192,20 @@ async function request(path, data, token) {
     },
     body: JSON.stringify(data)
   });
-  if (!response.ok) throw new Error("Anfrage fehlgeschlagen. Prüfe deine Anmeldung oder versuche es erneut.");
+  if (!response.ok) {
+    const details = await response.json().catch(() => ({}));
+    const code = details.error_code || details.code;
+    let message = "Anfrage fehlgeschlagen. Bitte versuche es erneut.";
+    if (path.startsWith("/auth/v1/token")) {
+      if (code === "invalid_credentials") message = "Supabase hat die E-Mail-Adresse oder das persönliche Adminpasswort abgelehnt.";
+      if (code === "email_not_confirmed") message = "Die Admin-E-Mail ist in Supabase noch nicht bestätigt.";
+      if (response.status === 429) message = "Zu viele Anmeldeversuche. Warte kurz und versuche es erneut.";
+    }
+    const error = new Error(message);
+    error.httpStatus = response.status;
+    error.code = code;
+    throw error;
+  }
   return response.json();
 }
 
@@ -297,10 +310,20 @@ bindForm(document.querySelector("#member-login"), async ({email, password}) => {
   logout.hidden = false;
 });
 bindForm(adminLogin, async ({email, password}) => {
-  const data = await request("/auth/v1/token?grant_type=password", {email, password});
+  const data = await request("/auth/v1/token?grant_type=password", {email: email.trim().toLowerCase(), password});
   adminToken = data.access_token;
-  try { await loadAdmin(true); }
-  catch (error) { adminToken = ""; throw error; }
+  try {
+    await loadAdmin(true);
+  } catch (error) {
+    adminToken = "";
+    if (error.httpStatus === 403 && error.code === "42501") {
+      throw new Error("Deine Anmeldung war erfolgreich. Dieses Konto ist in Supabase noch nicht als Move-&-Flow-Admin freigeschaltet.");
+    }
+    if (error.code === "PGRST202") {
+      throw new Error("Deine Anmeldung war erfolgreich. Die Move-&-Flow-Adminfunktion fehlt im verbundenen Supabase-Projekt.");
+    }
+    throw new Error("Deine Anmeldung war erfolgreich. Die Admin-Daten konnten nicht geladen werden. Bitte versuche es erneut.");
+  }
   adminLogin.reset();
   adminLogin.hidden = true;
   adminTools.hidden = false;
