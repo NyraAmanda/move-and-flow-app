@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move &amp; Flow by NYRA · Choreograph Expert</title>
+<style>
+:root{font:16px/1.5 Arial,sans-serif;color:#281c30;background:#f3eef6;--purple:#754496;--line:#e3d7eb}
+*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:48px 22px}header{max-width:690px;margin-bottom:32px}.brand{color:var(--purple);font-size:.78rem;letter-spacing:.17em;text-transform:uppercase;font-weight:bold}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.08;margin:.35em 0}h1{font-size:clamp(2.5rem,7vw,4.7rem)}h2{font-size:1.8rem}p{margin:.5em 0 1em}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}form,section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px)}fieldset{min-width:0;border:0;border-top:1px solid var(--line);margin:16px 0;padding:14px 0 0}legend{color:var(--purple);font-weight:bold;padding-right:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}label{display:block;font-weight:bold;font-size:.9rem}input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px;font:inherit;color:inherit;background:#fcfafd;border:1px solid #ccb9d7;border-radius:8px}textarea{resize:vertical}small{display:block;color:#5c4b64;margin:.4em 0}button,.link{display:inline-block;background:var(--purple);color:white;border:0;border-radius:8px;padding:11px 14px;font:inherit;font-weight:bold;text-decoration:none;cursor:pointer}button:disabled{background:#eae0ef;color:#64546b;cursor:default}.link{background:#f3eef6;color:#603379}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}:focus-visible{outline:3px solid #8458a8;outline-offset:3px}#result{min-height:230px}[hidden]{display:none!important}@media(max-width:740px){.layout{grid-template-columns:1fr}}@media(max-width:430px){.grid{grid-template-columns:1fr}}
+.plain{background:none;border:0;padding:0}.plain label{margin-top:12px}nav{margin-bottom:16px}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}.admin-grid>*{min-width:0}#members{padding:0;list-style:none}#members li{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}#members li span{overflow-wrap:anywhere}#members small{margin:0}@media(max-width:740px){.admin-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">Move &amp; Flow by Nyra</div><h1>Choreograph Expert</h1><p>Plane deinen KI-Dance und erstelle den Masterprompt für dein Dance Brief in ChatGPT.</p></header>
+<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="admin-tab" type="button" class="link">Admin</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
+<p id="access-status" role="status"></p>
+<section id="member-panel" aria-labelledby="member-title">
+<h2 id="member-title">Für Kursteilnehmerinnen</h2>
+<form id="member-login" class="plain">
+<label>E-Mail-Adresse<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Kurspasswort<input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+<div class="actions"><button>App öffnen</button></div>
+</form>
+</section>
+<section id="admin-panel" aria-labelledby="admin-title" hidden>
+<h2 id="admin-title">Verwaltung</h2>
+<form id="admin-login" class="plain">
+<label>Admin-E-Mail<input name="email" type="email" autocomplete="username" required></label>
+<label>Admin-Passwort<input name="password" type="password" autocomplete="current-password" required></label>
+<div class="actions"><button>Anmelden</button></div>
+</form>
+<div id="admin-tools" hidden>
+<div class="admin-grid">
+<div>
+<h3>Mitglieder</h3>
+<form id="add-member" class="plain">
+<label>E-Mail hinzufügen<input name="email" type="email" maxlength="254" required></label>
+<div class="actions"><button>Mitglied freischalten</button></div>
+</form>
+<label>Liste filtern<input id="member-search" type="search" placeholder="E-Mail suchen"></label>
+<ul id="members" aria-label="Mitglieder"></ul>
+</div>
+<div>
+<h3>Kurspasswort</h3>
+<p>Ein neues Passwort meldet alle Kursteilnehmerinnen aus.</p>
+<form id="change-password" class="plain">
+<label>Neues Kurspasswort<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+<div class="actions"><button>Passwort ändern</button></div>
+</form>
+<h3>Newsletter-Entwurf</h3>
+<p>Betreff und Text speichern oder kopieren. Versand erfolgt separat.</p>
+<form id="newsletter" class="plain">
+<label>Betreff<input name="subject" maxlength="200"></label>
+<label>Text<textarea name="body" rows="5" maxlength="20000"></textarea></label>
+<div class="actions"><button>Entwurf speichern</button><button id="copy-news" type="button" class="link">Text kopieren</button></div>
+</form>
+</div></div></div></section>
+<div id="workspace" class="layout" hidden>
+<form id="dance">
+<h2>Dein Dance</h2>
+<fieldset><legend>Musik &amp; Tanzstil</legend><div class="grid">
+<label>Musikstil oder Song<input name="music" list="music" placeholder="z. B. Slow R&B" required maxlength="160"></label>
+<datalist id="music"><option>Hip-Hop / Rap</option><option>Pop</option><option>Slow R&B</option><option>Afrobeats</option><option>Amapiano</option><option>Dancehall</option><option>House</option><option>Reggaeton</option><option>Salsa</option><option>Bachata</option></datalist>
+<label>BPM<input name="bpm" type="number" min="1" step="any" placeholder="Leer = im Chat klären"></label>
+<label class="wide">Dance Style<select name="style" id="style"></select></label>
+<label id="customStyle" class="wide" hidden>Eigener Tanzstil<input name="custom" maxlength="100"></label>
+<label>Vibe<input name="vibe" list="vibes" placeholder="z. B. smooth, confident" maxlength="100" required></label>
+<datalist id="vibes"><option>Smooth</option><option>Sensual</option><option>Confident</option><option>Playful</option><option>Elegant</option><option>Powerful</option><option>Emotional</option><option>Energetic</option></datalist>
+<label>Energie<select name="energy"><option>Mittel</option><option>Niedrig</option><option>Hoch</option></select></label>
+</div></fieldset>
+<fieldset><legend>Clip &amp; Tänzer</legend><div class="grid">
+<label>Komplexität<select name="complexity"><option>Simple</option><option>Medium</option><option>Advanced</option></select></label>
+<label>Dauer in Sekunden<input name="duration" type="number" min="0.1" step="any" value="8" required></label>
+<label>Sichtbare Personen<input id="visible" name="visible" type="number" value="1" min="1" required></label>
+<label>Aktive Tänzer<input id="active" name="active" type="number" value="1" min="1" max="1" required></label>
+<div id="group" class="wide" hidden>
+<label>Wer tanzt?<input name="mapping" maxlength="500" placeholder="z. B. links und Mitte tanzen, rechts bleibt im Hintergrund"></label>
+<small>Füge bei mehreren Personen das Referenzbild zusammen mit dem Prompt in ChatGPT ein.</small>
+<label id="formation">Organisation (optional)<select name="formation"><option>Passend vorschlagen</option><option>Unison</option><option>Mirror</option><option>Canon</option><option>Ripple</option><option>Counter Movement</option><option>Lead / Support</option><option>Position Swap</option><option>Formation Change</option></select></label>
+</div>
+<label class="wide">Videomodell<select name="model" required><option value="">Modellversion auswählen</option><option>Seedance 2.0</option><option>Seedance 2.5</option><option>Kling 2.6</option><option>Kling 3.0</option></select></label>
+<label class="wide">Moves, Hero-Moment oder weitere Wünsche (optional)<textarea name="notes" rows="3" maxlength="1200"></textarea></label>
+</div></fieldset>
+<button type="submit">Masterprompt erstellen</button>
+</form>
+<section aria-labelledby="result-title">
+<h2 id="result-title">Dein Masterprompt</h2>
+<p>In einen neuen Chat einfügen. Dort entsteht dein Dance Brief.</p>
+<textarea id="result" aria-label="Fertiger Masterprompt" readonly placeholder="Hier erscheint dein Masterprompt."></textarea>
+<div class="actions"><button id="copy" type="button" disabled>Prompt kopieren</button><a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen</a></div>
+<p id="status" role="status"></p>
+</section></div></main>
+<script src="config.js"></script>
+<script>
+const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
+const form = document.querySelector("#dance");
+const style = document.querySelector("#style");
+const visible = document.querySelector("#visible");
+const active = document.querySelector("#active");
+const result = document.querySelector("#result");
+const copy = document.querySelector("#copy");
+const status = document.querySelector("#status");
+for (const name of ["Passend vorschlagen", ...danceStyles, "Eigener Tanzstil"]) {
+  style.add(new Option(name));
+}
+function syncFields() {
+  const multiple = Number(visible.value) > 1;
+  const custom = style.value === "Eigener Tanzstil";
+  active.max = visible.value;
+  if (!multiple && Number(active.value) > 1) active.value = "1";
+  document.querySelector("#group").hidden = !multiple;
+  document.querySelector("#formation").hidden = Number(active.value) < 2;
+  document.querySelector("#customStyle").hidden = !custom;
+  form.elements.custom.required = custom;
+}
+form.addEventListener("input", () => {
+  syncFields();
+  if (result.value) {
+    result.value = "";
+    copy.disabled = true;
+    status.textContent = "Auswahl geändert. Erstelle den Masterprompt erneut.";
+  }
+});
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  for (const key of Object.keys(data)) data[key] = data[key].trim();
+  const missing = ["music", "vibe", ...(data.style === "Eigener Tanzstil" ? ["custom"] : [])]
+    .find(key => !data[key]);
+  if (missing) {
+    form.elements[missing].focus();
+    status.textContent = "Bitte ergänze das markierte Feld.";
+    return;
+  }
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  status.textContent = "Masterprompt wird erstellt …";
+  try {
+    const inputs = JSON.stringify(data);
+    const prompt = await rpc("move_flow_prompt", {session_token: memberToken, inputs: data});
+    if (inputs !== JSON.stringify(Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, value.trim()])))) {
+      status.textContent = "Auswahl geändert. Erstelle den Masterprompt erneut.";
+      return;
+    }
+    if (!prompt) {
+      showMemberLogin("Bitte melde dich erneut an.");
+      return;
+    }
+    result.value = prompt;
+    copy.disabled = false;
+    status.textContent = "Dein Masterprompt ist bereit.";
+    result.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+copy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(result.value);
+    status.textContent = "Prompt kopiert.";
+  } catch {
+    result.focus();
+    result.select();
+    status.textContent = "Prompt markiert. Kopiere ihn mit Strg+C oder ⌘C.";
+  }
+});
+syncFields();
+const accessStatus = document.querySelector("#access-status");
+const memberPanel = document.querySelector("#member-panel");
+const adminPanel = document.querySelector("#admin-panel");
+const workspace = document.querySelector("#workspace");
+const logout = document.querySelector("#logout");
+const adminLogin = document.querySelector("#admin-login");
+const adminTools = document.querySelector("#admin-tools");
+const newsletter = document.querySelector("#newsletter");
+const search = document.querySelector("#member-search");
+let memberToken = "";
+let adminToken = "";
+let members = [];
+
+async function request(path, data, token) {
+  const {url, publishableKey} = window.moveFlowConfig;
+  if (!url || !publishableKey) throw new Error("Die Verbindung zu Supabase ist noch nicht eingerichtet.");
+  const response = await fetch(url.replace(/\/$/, "") + path, {
+    method: "POST",
+    headers: {
+      apikey: publishableKey,
+      "Content-Type": "application/json",
+      ...(token ? {Authorization: "Bearer " + token} : {})
+    },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error("Anfrage fehlgeschlagen. Prüfe deine Anmeldung oder versuche es erneut.");
+  return response.json();
+}
+
+function rpc(name, data = {}, token) {
+  return request("/rest/v1/rpc/" + name, data, token);
+}
+function showMemberLogin(message = "") {
+  memberToken = "";
+  adminToken = "";
+  result.value = "";
+  copy.disabled = true;
+  status.textContent = "";
+  workspace.hidden = true;
+  adminPanel.hidden = true;
+  adminTools.hidden = true;
+  adminLogin.hidden = false;
+  memberPanel.hidden = false;
+  logout.hidden = true;
+  members = [];
+  document.querySelector("#members").replaceChildren();
+  newsletter.reset();
+  accessStatus.textContent = message;
+}
+function bindForm(element, action) {
+  element.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = event.submitter || element.querySelector("button");
+    button.disabled = true;
+    accessStatus.textContent = "";
+    try {
+      await action(Object.fromEntries(new FormData(element)));
+    } catch (error) {
+      accessStatus.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+function renderMembers() {
+  const list = document.querySelector("#members");
+  const filter = search.value.trim().toLowerCase();
+  list.replaceChildren();
+  for (const member of members.filter(entry => entry.email.includes(filter))) {
+    const row = document.createElement("li");
+    const label = document.createElement("span");
+    const state = document.createElement("small");
+    const button = document.createElement("button");
+    label.textContent = member.email;
+    state.textContent = member.active ? "Aktiv" : "Gesperrt";
+    label.append(state);
+    button.className = "link";
+    button.textContent = member.active ? "Sperren" : "Freischalten";
+    button.setAttribute("aria-label", button.textContent + " für " + member.email);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await rpc("move_flow_set_member", {member_email: member.email, enabled: !member.active}, adminToken);
+        await loadAdmin();
+        accessStatus.textContent = "Mitglied aktualisiert.";
+      } catch (error) {
+        accessStatus.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    row.append(label, button);
+    list.append(row);
+  }
+}
+
+async function loadAdmin(includeDraft = false) {
+  const data = await rpc("move_flow_admin_snapshot", {}, adminToken);
+  members = data.members;
+  renderMembers();
+  if (includeDraft) {
+    newsletter.elements.subject.value = data.subject;
+    newsletter.elements.body.value = data.body;
+  }
+}
+document.querySelector("#member-tab").addEventListener("click", () => showMemberLogin());
+document.querySelector("#admin-tab").addEventListener("click", () => {
+  showMemberLogin();
+  memberPanel.hidden = true;
+  adminPanel.hidden = false;
+});
+logout.addEventListener("click", async () => {
+  const token = memberToken;
+  showMemberLogin("Du bist abgemeldet.");
+  if (token) {
+    try { await rpc("move_flow_logout", {session_token: token}); }
+    catch { accessStatus.textContent = "Lokal abgemeldet. Die Sitzung läuft serverseitig automatisch ab."; }
+  }
+});
+search.addEventListener("input", renderMembers);
+bindForm(document.querySelector("#member-login"), async ({email, password}) => {
+  if (new TextEncoder().encode(password).length > 72) throw new Error("Das Passwort ist zu lang.");
+  const token = await rpc("move_flow_login", {member_email: email, course_password: password});
+  if (!token) throw new Error("Zugangsdaten stimmen nicht, der Zugang ist gesperrt oder es gab zu viele Versuche.");
+  memberToken = token;
+  document.querySelector("#member-login").reset();
+  memberPanel.hidden = true;
+  workspace.hidden = false;
+  logout.hidden = false;
+});
+bindForm(adminLogin, async ({email, password}) => {
+  const data = await request("/auth/v1/token?grant_type=password", {email, password});
+  adminToken = data.access_token;
+  try { await loadAdmin(true); }
+  catch (error) { adminToken = ""; throw error; }
+  adminLogin.reset();
+  adminLogin.hidden = true;
+  adminTools.hidden = false;
+  logout.hidden = false;
+});
+bindForm(document.querySelector("#add-member"), async ({email}) => {
+  await rpc("move_flow_set_member", {member_email: email, enabled: true}, adminToken);
+  await loadAdmin();
+  document.querySelector("#add-member").reset();
+  accessStatus.textContent = "Mitglied freigeschaltet.";
+});
+bindForm(document.querySelector("#change-password"), async ({password}) => {
+  if (new TextEncoder().encode(password).length > 72) throw new Error("Verwende höchstens 72 Bytes für das Passwort.");
+  await rpc("move_flow_set_password", {course_password: password}, adminToken);
+  document.querySelector("#change-password").reset();
+  accessStatus.textContent = "Kurspasswort geändert. Die bisherigen Mitgliedersitzungen wurden beendet.";
+});
+bindForm(newsletter, async ({subject, body}) => {
+  await rpc("move_flow_save_newsletter", {draft_subject: subject, draft_body: body}, adminToken);
+  accessStatus.textContent = "Newsletter-Entwurf gespeichert.";
+});
+document.querySelector("#copy-news").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText([newsletter.elements.subject.value, newsletter.elements.body.value].join("\n\n"));
+    accessStatus.textContent = "Newsletter-Entwurf kopiert.";
+  } catch {
+    newsletter.elements.body.select();
+    accessStatus.textContent = "Text markiert. Kopiere ihn mit Strg+C oder ⌘C.";
+  }
+});
+</script></body></html>
