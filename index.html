@@ -61,12 +61,13 @@
 <div class="actions"><button type="submit">Passwort ändern</button></div>
 <p id="course-password-status" role="status" aria-atomic="true"></p>
 </form>
-<h3>Newsletter-Entwurf</h3>
-<p>Hier kannst du einen Entwurf speichern oder den Beitrag im Kurs unter News veröffentlichen.</p>
+<h3>News verwalten</h3>
+<div class="actions"><button id="new-news" type="button">Neue News</button><button id="legacy-news" type="button" class="link" hidden>Bisherigen Entwurf laden</button></div>
+<label>Gespeicherte Beiträge<select id="news-entry"><option value="">Neuer Beitrag</option></select></label>
 <form id="newsletter" class="plain">
 <label>Betreff<input name="subject" maxlength="200"></label>
-<label>Text<textarea name="body" rows="5" maxlength="20000"></textarea></label>
-<div class="actions"><button>Entwurf speichern</button><button id="copy-news" type="button" class="link">Text kopieren</button><button id="publish-news" type="button">Als News veröffentlichen</button></div>
+<label>Text<textarea name="body" rows="5" maxlength="12000"></textarea></label>
+<div class="actions"><button id="save-news-draft">Entwurf speichern</button><button id="copy-news" type="button" class="link">Text kopieren</button><button id="publish-news" type="button">Als News veröffentlichen</button><button id="unpublish-news" type="button" class="link" hidden>Auf Entwurf setzen</button></div>
 <p id="publish-news-status" role="status"></p>
 </form>
 </div></div></div></section>
@@ -239,7 +240,7 @@ const publishNewsStatus = document.querySelector("#publish-news-status");
 let newsKey = "";
 let seenNews = 0;
 let newestNews = 0;
-let newsLoaded = false;
+let newsVersion = null;
 let newsTimer;
 
 function updateNewsBadge() {
@@ -265,8 +266,9 @@ async function loadNews() {
       showMemberLogin("Bitte melde dich erneut an.");
       return;
     }
-    const latest = posts[0]?.id ?? 0;
-    if (!newsLoaded || latest !== newestNews) {
+    const latest = Date.parse(posts[0]?.published_at) || 0;
+    const version = JSON.stringify(posts);
+    if (version !== newsVersion) {
       newestNews = latest;
       const entries = posts.map(post => {
         const article = document.createElement("article");
@@ -278,7 +280,7 @@ async function loadNews() {
         return article;
       });
       newsPosts.replaceChildren(...entries);
-      newsLoaded = true;
+      newsVersion = version;
     }
     newsStatus.textContent = posts.length ? "" : "Aktuell gibt es keine News.";
     if (courseNews.open) markNewsSeen();
@@ -299,25 +301,92 @@ courseNews.addEventListener("toggle", () => {
   if (courseNews.open) markNewsSeen();
 });
 
-publishNews.addEventListener("click", async () => {
+const newsEntry = document.querySelector("#news-entry");
+const newNews = document.querySelector("#new-news");
+const legacyNews = document.querySelector("#legacy-news");
+const saveNewsDraft = document.querySelector("#save-news-draft");
+const unpublishNews = document.querySelector("#unpublish-news");
+let adminNews = [];
+let legacyDraft = null;
+
+function renderAdminNews(selectedId) {
+  const options = adminNews.map(post => new Option(
+    post.subject + (post.published_at ? " · Veröffentlicht" : " · Entwurf"),
+    String(post.id)
+  ));
+  newsEntry.replaceChildren(new Option("Neuer Beitrag", ""), ...options);
+  newsEntry.value = selectedId;
+}
+
+function selectAdminNews(id) {
+  newsEntry.value = id;
+  const post = adminNews.find(entry => String(entry.id) === id);
+  newsletter.elements.subject.value = post?.subject ?? "";
+  newsletter.elements.body.value = post?.body ?? "";
+  const published = Boolean(post?.published_at);
+  saveNewsDraft.hidden = published;
+  unpublishNews.hidden = !published;
+  publishNews.textContent = published ? "Änderungen veröffentlichen" : "Als News veröffentlichen";
+  publishNewsStatus.textContent = "";
+}
+
+async function fetchAdminNews(token) {
+  const entries = await rpc("move_flow_manage_news", {
+    action: "list", entry_id: null, news_subject: null, news_body: null
+  }, token);
+  if (!Array.isArray(entries)) throw new Error("Missing news list");
+  return entries;
+}
+
+async function changeNews(action) {
+  const token = adminToken;
+  const id = newsEntry.value;
   const subject = newsletter.elements.subject.value.trim();
   const body = newsletter.elements.body.value.trim();
-  if (!subject || !body || body.length > 12000) {
-    publishNewsStatus.textContent = "Gib einen Betreff und einen Text mit höchstens 12.000 Zeichen ein.";
+  if (action !== "unpublish" && (!subject || (action === "publish" && !body) || body.length > 12000)) {
+    publishNewsStatus.textContent = "Gib einen Betreff ein. Zum Veröffentlichen brauchst du auch einen Text.";
     return;
   }
-  publishNews.disabled = true;
-  publishNewsStatus.textContent = "Beitrag wird veröffentlicht …";
+
+  const controls = [newsEntry, newNews, legacyNews, saveNewsDraft, publishNews, unpublishNews];
+  controls.forEach(control => { control.disabled = true; });
+  publishNewsStatus.textContent = "Beitrag wird gespeichert …";
+  let saved = false;
   try {
-    const published = await rpc("move_flow_publish_news", {news_subject: subject, news_body: body}, adminToken);
-    if (published !== true) throw new Error("Missing confirmation");
-    publishNewsStatus.textContent = "Der Beitrag ist im Kursbereich unter News sichtbar.";
+    const entry = await rpc("move_flow_manage_news", {
+      action, entry_id: id || null, news_subject: subject, news_body: body
+    }, token);
+    if (token !== adminToken) return;
+    if (!entry?.id) throw new Error("Missing confirmation");
+    saved = true;
+    const entries = await fetchAdminNews(token);
+    if (token !== adminToken) return;
+    adminNews = entries;
+    renderAdminNews(String(entry.id));
+    selectAdminNews(String(entry.id));
+    publishNewsStatus.textContent = action === "publish" ? "Beitrag veröffentlicht." : "Als Entwurf gespeichert.";
   } catch {
-    publishNewsStatus.textContent = "Der Beitrag konnte nicht veröffentlicht werden.";
+    if (token === adminToken) publishNewsStatus.textContent = saved
+      ? "Beitrag gespeichert. Öffne den Adminbereich erneut, um die Liste zu aktualisieren."
+      : "Der Beitrag konnte nicht gespeichert werden.";
   } finally {
-    publishNews.disabled = false;
+    controls.forEach(control => { control.disabled = false; });
   }
+}
+
+newsEntry.addEventListener("change", () => selectAdminNews(newsEntry.value));
+newNews.addEventListener("click", () => {
+  selectAdminNews("");
+  newsletter.elements.subject.focus();
 });
+legacyNews.addEventListener("click", () => {
+  if (!legacyDraft) return;
+  selectAdminNews("");
+  newsletter.elements.subject.value = legacyDraft.subject ?? "";
+  newsletter.elements.body.value = legacyDraft.body ?? "";
+});
+publishNews.addEventListener("click", () => { void changeNews("publish"); });
+unpublishNews.addEventListener("click", () => { void changeNews("unpublish"); });
 let members = [];
 
 async function request(path, data, token, method = "POST") {
@@ -378,7 +447,12 @@ function showMemberLogin(message = "") {
   courseNews.open = false;
   newsPosts.replaceChildren();
   newsStatus.textContent = "";
-  newsLoaded = false;
+  newsVersion = null;
+  adminNews = [];
+  legacyDraft = null;
+  legacyNews.hidden = true;
+  renderAdminNews("");
+  selectAdminNews("");
   newestNews = 0;
   seenNews = 0;
   updateNewsBadge();
@@ -435,8 +509,14 @@ async function loadAdmin(includeDraft = false) {
   members = data.members;
   renderMembers();
   if (includeDraft) {
-    newsletter.elements.subject.value = data.subject;
-    newsletter.elements.body.value = data.body;
+    legacyDraft = data.subject || data.body ? {subject: data.subject, body: data.body} : null;
+    legacyNews.hidden = !legacyDraft;
+    try {
+      adminNews = await fetchAdminNews(adminToken);
+      renderAdminNews("");
+    } catch {
+      publishNewsStatus.textContent = "Die News-Liste konnte nicht geladen werden.";
+    }
   }
 }
 document.querySelector("#member-tab").addEventListener("click", () => showMemberLogin());
@@ -461,7 +541,7 @@ bindForm(document.querySelector("#member-login"), async ({email, password}) => {
   const token = await rpc("move_flow_login", {member_email: email, course_password: password});
   if (!token) throw new Error("Zugangsdaten stimmen nicht, der Zugang ist gesperrt oder es gab zu viele Versuche.");
   memberToken = token;
-  newsKey = "move-flow-news:" + email.trim().toLowerCase();
+  newsKey = "move-flow-news-v2:" + email.trim().toLowerCase();
   try { seenNews = Number(localStorage.getItem(newsKey)) || 0; } catch {}
   newsMenu.hidden = false;
   courseNews.hidden = false;
@@ -527,9 +607,9 @@ passwordForm.addEventListener("submit", async event => {
     button.disabled = false;
   }
 });
-bindForm(newsletter, async ({subject, body}) => {
-  await rpc("move_flow_save_newsletter", {draft_subject: subject, draft_body: body}, adminToken);
-  accessStatus.textContent = "Newsletter-Entwurf gespeichert.";
+newsletter.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!saveNewsDraft.hidden && !saveNewsDraft.disabled) void changeNews("draft");
 });
 document.querySelector("#copy-news").addEventListener("click", async () => {
   try {
