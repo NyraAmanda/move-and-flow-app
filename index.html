@@ -75,7 +75,7 @@
 </div></fieldset>
 <fieldset><legend>Clip &amp; Tänzer</legend><div class="grid">
 <label>Komplexität<select name="complexity"><option>Simple</option><option>Medium</option><option>Advanced</option></select></label>
-<label>Dauer in Sekunden<input name="duration" type="number" min="0.1" step="any" value="8" required></label>
+<label>Gewünschte Gesamtdauer in Sekunden<input name="duration" type="number" min="0.1" step="any" value="8" required></label>
 <label>Sichtbare Personen<input id="visible" name="visible" type="number" value="1" min="1" required></label>
 <label>Aktive Tänzer<input id="active" name="active" type="number" value="1" min="1" max="1" required></label>
 <div id="group" class="wide" hidden>
@@ -83,14 +83,16 @@
 <small>Füge bei mehreren Personen das Referenzbild zusammen mit dem Prompt in ChatGPT ein.</small>
 <label id="formation">Organisation (optional)<select name="formation"><option>Passend vorschlagen</option><option>Unison</option><option>Mirror</option><option>Canon</option><option>Ripple</option><option>Counter Movement</option><option>Lead / Support</option><option>Position Swap</option><option>Formation Change</option></select></label>
 </div>
-<label class="wide">Videomodell<select name="model" required><option value="">Modellversion auswählen</option><option>Seedance 2.0</option><option>Seedance 2.5</option><option>Kling 2.6</option><option>Kling 3.0</option></select></label>
+<label class="wide">Videomodell<select name="model" id="video-model" required aria-describedby="video-tip"><option value="">Modellversion auswählen</option><option value="Omni Flash 1.2" data-provider="Google Flow" data-tip="3–10 s ohne Abo, 3–15 s mit AI Plus, Pro oder Ultra. Für kurze, klar lesbare Tanzphrasen.">Omni Flash 1.2</option><option value="Seedance 2.0" data-provider="Higgsfield" data-tip="4–15 s bei Higgsfield. Für rhythmische Bewegung mit Bild-, Video- oder Audioreferenz, je nach Modus.">Seedance 2.0</option><option value="Seedance 2.5" data-provider="Higgsfield" data-tip="4–30 s bei Higgsfield. Für längere Tanzphrasen und Referenzen. Teste zuerst einen kurzen Abschnitt.">Seedance 2.5</option><option value="Kling 3.0" data-provider="Higgsfield" data-tip="3–15 s bei Higgsfield. Für überschaubare Choreografien mit Startbild.">Kling 3.0</option><option value="Kling 3.0 Motion Control" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield. Für die Bewegung aus einem vorhandenen Tanzvideo.">Kling 3.0 Motion Control</option><option value="Kling 4.0" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield im Frames-Workflow. Für geplante Start- und Endposen.">Kling 4.0</option><option value="Kling 2.6" data-provider="Higgsfield" data-tip="5 oder 10 s bei Higgsfield. Für kurze Tanzphrasen.">Kling 2.6</option></select></label>
+<label class="wide">Plattform<select name="provider" id="video-provider" required><option>Higgsfield</option><option>Google Flow</option><option>OpenArt</option><option>Kling AI</option><option>Andere / noch offen</option></select></label>
+<small id="video-tip" class="wide" aria-live="polite">Wähle ein Videomodell für Tipps zur Cliplänge.</small>
 <label class="wide">Moves, Hero-Moment oder weitere Wünsche (optional)<textarea name="notes" rows="3" maxlength="1200"></textarea></label>
 </div></fieldset>
 <button type="submit">Masterprompt erstellen</button>
 </form>
 <section aria-labelledby="result-title">
 <h2 id="result-title">Dein Masterprompt</h2>
-<p>In einen neuen Chat einfügen. Dort entsteht dein Dance Brief.</p>
+<p>Öffne einen Chat mit Websuche und füge den Masterprompt ein. Der Chat prüft dein Videotool und begleitet dich vom Startbild bis zum fertigen Video.</p>
 <textarea id="result" aria-label="Fertiger Masterprompt" readonly placeholder="Hier erscheint dein Masterprompt."></textarea>
 <div class="actions"><button id="copy" type="button" disabled>Prompt kopieren</button><a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen</a></div>
 <p id="status" role="status"></p>
@@ -99,6 +101,28 @@
 <script>
 const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
 const form = document.querySelector("#dance");
+const videoModel = document.querySelector("#video-model");
+const videoProvider = document.querySelector("#video-provider");
+const videoTip = document.querySelector("#video-tip");
+
+function showVideoTip() {
+  const option = videoModel.selectedOptions[0];
+  if (!option.dataset.tip) {
+    videoTip.textContent = "Wähle ein Videomodell für Tipps zur Cliplänge.";
+  } else if (videoProvider.value === option.dataset.provider) {
+    videoTip.textContent = option.dataset.tip + " Der Chat prüft die aktuellen Optionen und plant bei Bedarf mehrere Clips.";
+  } else {
+    videoTip.textContent = "Der Chat prüft, ob dieses Modell auf deiner Plattform verfügbar ist und welche Cliplängen und Modi dort unterstützt werden.";
+  }
+}
+
+videoModel.addEventListener("change", () => {
+  const provider = videoModel.selectedOptions[0].dataset.provider;
+  if (provider) videoProvider.value = provider;
+  showVideoTip();
+});
+videoProvider.addEventListener("change", showVideoTip);
+
 const style = document.querySelector("#style");
 const visible = document.querySelector("#visible");
 const active = document.querySelector("#active");
