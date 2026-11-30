@@ -48,9 +48,10 @@
 <div>
 <h3>Kurspasswort</h3>
 <p>Ein neues Passwort meldet alle Kursteilnehmerinnen aus.</p>
-<form id="change-password" class="plain">
+<form id="change-password" class="plain" novalidate>
 <label>Neues Kurspasswort<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
-<div class="actions"><button>Passwort ändern</button></div>
+<div class="actions"><button type="submit">Passwort ändern</button></div>
+<p id="course-password-status" role="status" aria-atomic="true"></p>
 </form>
 <h3>Newsletter-Entwurf</h3>
 <p>Betreff und Text speichern oder kopieren. Versand erfolgt separat.</p>
@@ -373,11 +374,32 @@ bindForm(document.querySelector("#add-member"), async ({email}) => {
   document.querySelector("#add-member").reset();
   accessStatus.textContent = "Mitglied freigeschaltet.";
 });
-bindForm(document.querySelector("#change-password"), async ({password}) => {
-  if (new TextEncoder().encode(password).length > 72) throw new Error("Verwende höchstens 72 Bytes für das Passwort.");
-  await rpc("move_flow_set_password", {course_password: password}, adminToken);
-  document.querySelector("#change-password").reset();
-  accessStatus.textContent = "Kurspasswort geändert. Die bisherigen Mitgliedersitzungen wurden beendet.";
+const passwordForm = document.querySelector("#change-password");
+const passwordStatus = document.querySelector("#course-password-status");
+
+passwordForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = passwordForm.elements.password.value;
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
+    passwordStatus.textContent = "Das Kurspasswort braucht mindestens 12 Zeichen und darf höchstens 72 Bytes lang sein.";
+    return;
+  }
+
+  const button = event.submitter || passwordForm.querySelector("button");
+  button.disabled = true;
+  passwordStatus.textContent = "Kurspasswort wird gespeichert …";
+  try {
+    const saved = await rpc("move_flow_set_password", {course_password: password}, adminToken);
+    if (saved !== true) throw new Error("Supabase hat das Speichern nicht bestätigt.");
+    passwordForm.reset();
+    passwordStatus.textContent = "Kurspasswort geändert. Du kannst es jetzt im Kurszugang verwenden.";
+  } catch (error) {
+    passwordStatus.textContent = error.httpStatus === 401 || error.httpStatus === 403
+      ? "Dein Adminzugang konnte nicht bestätigt werden. Melde dich erneut als Admin an."
+      : "Das Kurspasswort konnte nicht gespeichert werden. Bitte versuche es erneut.";
+  } finally {
+    button.disabled = false;
+  }
 });
 bindForm(newsletter, async ({subject, body}) => {
   await rpc("move_flow_save_newsletter", {draft_subject: subject, draft_body: body}, adminToken);
