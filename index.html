@@ -8,11 +8,18 @@
 :root{font:16px/1.5 Arial,sans-serif;color:#281c30;background:#f3eef6;--purple:#754496;--line:#e3d7eb}
 *{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:48px 22px}header{max-width:690px;margin-bottom:32px}.brand{color:var(--purple);font-size:.78rem;letter-spacing:.17em;text-transform:uppercase;font-weight:bold}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.08;margin:.35em 0}h1{font-size:clamp(2.5rem,7vw,4.7rem)}h2{font-size:1.8rem}p{margin:.5em 0 1em}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}form,section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px)}fieldset{min-width:0;border:0;border-top:1px solid var(--line);margin:16px 0;padding:14px 0 0}legend{color:var(--purple);font-weight:bold;padding-right:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}label{display:block;font-weight:bold;font-size:.9rem}input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px;font:inherit;color:inherit;background:#fcfafd;border:1px solid #ccb9d7;border-radius:8px}textarea{resize:vertical}small{display:block;color:#5c4b64;margin:.4em 0}button,.link{display:inline-block;background:var(--purple);color:white;border:0;border-radius:8px;padding:11px 14px;font:inherit;font-weight:bold;text-decoration:none;cursor:pointer}button:disabled{background:#eae0ef;color:#64546b;cursor:default}.link{background:#f3eef6;color:#603379}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}:focus-visible{outline:3px solid #8458a8;outline-offset:3px}#result{min-height:230px}[hidden]{display:none!important}@media(max-width:740px){.layout{grid-template-columns:1fr}}@media(max-width:430px){.grid{grid-template-columns:1fr}}
 .plain{background:none;border:0;padding:0}.plain label{margin-top:12px}nav{margin-bottom:16px}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}.admin-grid>*{min-width:0}#members{padding:0;list-style:none}#members li{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}#members li span{overflow-wrap:anywhere}#members small{margin:0}@media(max-width:740px){.admin-grid{grid-template-columns:1fr}}
+#news-menu[data-unread]{background:#703d91;color:white;animation:news-pulse 1s ease-in-out 3}
+@keyframes news-pulse{50%{box-shadow:0 0 0 5px #cba8e4}}
+@media(prefers-reduced-motion:reduce){#news-menu[data-unread]{animation:none}}
+#course-news{margin-top:1.5rem;scroll-margin-top:1rem;border:1px solid #ddcfe5;border-radius:12px;padding:1rem}
+#course-news summary{cursor:pointer;font-weight:700}
+#news-posts article+article{border-top:1px solid #ddcfe5}
+#news-posts p{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
 <header><div class="brand">Move &amp; Flow by Nyra</div><h1>Choreograph Expert</h1><p>Plane deinen KI-Dance und erstelle den Masterprompt für dein Dance Brief in ChatGPT.</p></header>
-<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="admin-tab" type="button" class="link">Admin</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
+<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="admin-tab" type="button" class="link">Admin</button><button id="news-menu" type="button" class="link" aria-controls="course-news" aria-expanded="false" hidden>News</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
 <p id="access-status" role="status"></p>
 <section id="member-panel" aria-labelledby="member-title">
 <h2 id="member-title">Für Kursteilnehmerinnen</h2>
@@ -54,11 +61,12 @@
 <p id="course-password-status" role="status" aria-atomic="true"></p>
 </form>
 <h3>Newsletter-Entwurf</h3>
-<p>Betreff und Text speichern oder kopieren. Versand erfolgt separat.</p>
+<p>Hier kannst du einen Entwurf speichern oder den Beitrag im Kurs unter News veröffentlichen.</p>
 <form id="newsletter" class="plain">
 <label>Betreff<input name="subject" maxlength="200"></label>
 <label>Text<textarea name="body" rows="5" maxlength="20000"></textarea></label>
-<div class="actions"><button>Entwurf speichern</button><button id="copy-news" type="button" class="link">Text kopieren</button></div>
+<div class="actions"><button>Entwurf speichern</button><button id="copy-news" type="button" class="link">Text kopieren</button><button id="publish-news" type="button">Als News veröffentlichen</button></div>
+<p id="publish-news-status" role="status"></p>
 </form>
 </div></div></div></section>
 <div id="workspace" class="layout" hidden>
@@ -97,7 +105,13 @@
 <textarea id="result" aria-label="Fertiger Masterprompt" readonly placeholder="Hier erscheint dein Masterprompt."></textarea>
 <div class="actions"><button id="copy" type="button" disabled>Prompt kopieren</button><a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen</a></div>
 <p id="status" role="status"></p>
-</section></div></main>
+</section></div>
+<details id="course-news" hidden>
+<summary>News</summary>
+<p id="news-status" role="status"></p>
+<div id="news-posts"></div>
+</details>
+</main>
 <script src="config.js"></script>
 <script>
 const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
@@ -211,6 +225,94 @@ const recoveryForm = document.querySelector("#recovery-form");
 const recoveryLink = document.querySelector("#recovery-link");
 let memberToken = "";
 let adminToken = "";
+const newsMenu = document.querySelector("#news-menu");
+const courseNews = document.querySelector("#course-news");
+const newsPosts = document.querySelector("#news-posts");
+const newsStatus = document.querySelector("#news-status");
+const publishNews = document.querySelector("#publish-news");
+const publishNewsStatus = document.querySelector("#publish-news-status");
+let newsKey = "";
+let seenNews = 0;
+let newestNews = 0;
+let newsLoaded = false;
+let newsTimer;
+
+function updateNewsBadge() {
+  const unread = newestNews > seenNews;
+  newsMenu.toggleAttribute("data-unread", unread);
+  newsMenu.textContent = unread ? "News · Neu" : "News";
+}
+
+function markNewsSeen() {
+  if (newestNews <= seenNews) return;
+  seenNews = newestNews;
+  try { localStorage.setItem(newsKey, String(seenNews)); } catch {}
+  updateNewsBadge();
+}
+
+async function loadNews() {
+  const token = memberToken;
+  if (!token) return;
+  try {
+    const posts = await rpc("move_flow_list_news", {session_token: token});
+    if (token !== memberToken) return;
+    if (!Array.isArray(posts)) {
+      showMemberLogin("Bitte melde dich erneut an.");
+      return;
+    }
+    const latest = posts[0]?.id ?? 0;
+    if (!newsLoaded || latest !== newestNews) {
+      newestNews = latest;
+      const entries = posts.map(post => {
+        const article = document.createElement("article");
+        const heading = document.createElement("h3");
+        heading.textContent = post.subject;
+        const body = document.createElement("p");
+        body.textContent = post.body;
+        article.append(heading, body);
+        return article;
+      });
+      newsPosts.replaceChildren(...entries);
+      newsLoaded = true;
+    }
+    newsStatus.textContent = posts.length ? "" : "Aktuell gibt es keine News.";
+    if (courseNews.open) markNewsSeen();
+    updateNewsBadge();
+  } catch {
+    if (token === memberToken) newsStatus.textContent = "News konnten gerade nicht geladen werden.";
+  }
+}
+
+newsMenu.addEventListener("click", () => {
+  courseNews.open = true;
+  courseNews.scrollIntoView({block: "start"});
+  courseNews.querySelector("summary").focus({preventScroll: true});
+  void loadNews();
+});
+courseNews.addEventListener("toggle", () => {
+  newsMenu.setAttribute("aria-expanded", String(courseNews.open));
+  if (courseNews.open) markNewsSeen();
+});
+
+publishNews.addEventListener("click", async () => {
+  const subject = newsletter.elements.subject.value.trim();
+  const body = newsletter.elements.body.value.trim();
+  if (!subject || !body || body.length > 12000) {
+    publishNewsStatus.textContent = "Gib einen Betreff und einen Text mit höchstens 12.000 Zeichen ein.";
+    return;
+  }
+  publishNews.disabled = true;
+  publishNewsStatus.textContent = "Beitrag wird veröffentlicht …";
+  try {
+    const published = await rpc("move_flow_publish_news", {news_subject: subject, news_body: body}, adminToken);
+    if (published !== true) throw new Error("Missing confirmation");
+    publishNewsStatus.textContent = "Der Beitrag ist im Kursbereich unter News sichtbar.";
+  } catch {
+    publishNewsStatus.textContent = "Der Beitrag konnte nicht veröffentlicht werden.";
+  } finally {
+    publishNews.disabled = false;
+  }
+});
 let members = [];
 
 async function request(path, data, token, method = "POST") {
@@ -265,6 +367,17 @@ function showMemberLogin(message = "") {
   members = [];
   document.querySelector("#members").replaceChildren();
   newsletter.reset();
+  publishNewsStatus.textContent = "";
+  clearInterval(newsTimer);
+  newsMenu.hidden = true;
+  courseNews.hidden = true;
+  courseNews.open = false;
+  newsPosts.replaceChildren();
+  newsStatus.textContent = "";
+  newsLoaded = false;
+  newestNews = 0;
+  seenNews = 0;
+  updateNewsBadge();
   accessStatus.textContent = message;
 }
 function bindForm(element, action) {
@@ -342,6 +455,14 @@ bindForm(document.querySelector("#member-login"), async ({email, password}) => {
   const token = await rpc("move_flow_login", {member_email: email, course_password: password});
   if (!token) throw new Error("Zugangsdaten stimmen nicht, der Zugang ist gesperrt oder es gab zu viele Versuche.");
   memberToken = token;
+  newsKey = "move-flow-news:" + email.trim().toLowerCase();
+  try { seenNews = Number(localStorage.getItem(newsKey)) || 0; } catch {}
+  newsMenu.hidden = false;
+  courseNews.hidden = false;
+  newsStatus.textContent = "News werden geladen …";
+  void loadNews();
+  clearInterval(newsTimer);
+  newsTimer = setInterval(loadNews, 60000);
   document.querySelector("#member-login").reset();
   memberPanel.hidden = true;
   workspace.hidden = false;
