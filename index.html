@@ -29,6 +29,11 @@
 <label>Admin-Passwort<input name="password" type="password" autocomplete="current-password" required></label>
 <div class="actions"><button>Anmelden</button></div>
 </form>
+<button id="recovery-link" type="button" class="link">Adminpasswort zurücksetzen</button>
+<form id="recovery-form" class="plain" hidden>
+<label>Neues Adminpasswort<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
+<div class="actions"><button>Passwort speichern</button></div>
+</form>
 <div id="admin-tools" hidden>
 <div class="admin-grid">
 <div>
@@ -176,15 +181,18 @@ const adminLogin = document.querySelector("#admin-login");
 const adminTools = document.querySelector("#admin-tools");
 const newsletter = document.querySelector("#newsletter");
 const search = document.querySelector("#member-search");
+let recoveryToken = "";
+const recoveryForm = document.querySelector("#recovery-form");
+const recoveryLink = document.querySelector("#recovery-link");
 let memberToken = "";
 let adminToken = "";
 let members = [];
 
-async function request(path, data, token) {
+async function request(path, data, token, method = "POST") {
   const {url, publishableKey} = window.moveFlowConfig;
   if (!url || !publishableKey) throw new Error("Die Verbindung zu Supabase ist noch nicht eingerichtet.");
   const response = await fetch(url.replace(/\/$/, "") + path, {
-    method: "POST",
+    method,
     headers: {
       apikey: publishableKey,
       "Content-Type": "application/json",
@@ -206,13 +214,18 @@ async function request(path, data, token) {
     error.code = code;
     throw error;
   }
-  return response.json();
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
 }
 
 function rpc(name, data = {}, token) {
   return request("/rest/v1/rpc/" + name, data, token);
 }
 function showMemberLogin(message = "") {
+  recoveryToken = "";
+  recoveryForm.reset();
+  recoveryForm.hidden = true;
+  recoveryLink.hidden = false;
   memberToken = "";
   adminToken = "";
   result.value = "";
@@ -327,6 +340,7 @@ bindForm(adminLogin, async ({email, password}) => {
   adminLogin.reset();
   adminLogin.hidden = true;
   adminTools.hidden = false;
+  recoveryLink.hidden = true;
   logout.hidden = false;
 });
 bindForm(document.querySelector("#add-member"), async ({email}) => {
@@ -354,4 +368,43 @@ document.querySelector("#copy-news").addEventListener("click", async () => {
     accessStatus.textContent = "Text markiert. Kopiere ihn mit Strg+C oder ⌘C.";
   }
 });
+recoveryLink.addEventListener("click", async () => {
+  const email = adminLogin.elements.email;
+  if (!email.reportValidity()) return;
+  recoveryLink.disabled = true;
+  try {
+    const redirect = window.location.origin + window.location.pathname;
+    await request("/auth/v1/recover?redirect_to=" + encodeURIComponent(redirect), {
+      email: email.value.trim().toLowerCase()
+    });
+    accessStatus.textContent = "Wenn dein Konto Rücksetzmails empfangen kann, findest du den Link in deinem Postfach.";
+  } catch {
+    accessStatus.textContent = "Supabase konnte die Rücksetzmail nicht anfordern. Prüfe die E-Mail-Einstellungen im Projekt.";
+  } finally {
+    recoveryLink.disabled = false;
+  }
+});
+bindForm(recoveryForm, async ({password}) => {
+  if (!recoveryToken) throw new Error("Öffne einen neuen Rücksetzlink.");
+  try {
+    await request("/auth/v1/user", {password}, recoveryToken, "PUT");
+  } catch (error) {
+    if (error.httpStatus === 401 || error.httpStatus === 403) throw new Error("Der Rücksetzlink ist abgelaufen. Fordere einen neuen an.");
+    throw new Error("Supabase hat das Passwort nicht gespeichert. Versuche es mit einem neuen, stärkeren Passwort.");
+  }
+  showMemberLogin("Passwort gespeichert. Melde dich jetzt mit dem neuen Passwort an.");
+  memberPanel.hidden = true;
+  adminPanel.hidden = false;
+});
+const callback = new URLSearchParams(window.location.hash.slice(1));
+if (callback.get("type") === "recovery" && callback.has("access_token")) {
+  recoveryToken = callback.get("access_token");
+  window.history.replaceState(null, "", window.location.pathname);
+  memberPanel.hidden = true;
+  adminPanel.hidden = false;
+  adminLogin.hidden = true;
+  recoveryLink.hidden = true;
+  recoveryForm.hidden = false;
+  recoveryForm.elements.password.focus();
+}
 </script></body></html>
