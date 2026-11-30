@@ -21,7 +21,7 @@
 </head>
 <body><main>
 <header><div class="brand">Move &amp; Flow by Nyra</div><h1>Choreograph Expert</h1><p>Plane deinen KI-Dance und erstelle den Masterprompt für dein Dance Brief in ChatGPT.</p></header>
-<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="admin-tab" type="button" class="link">Admin</button><button id="news-menu" type="button" class="link" aria-controls="course-news" aria-expanded="false" hidden>News</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
+<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="news-menu" type="button" class="link" aria-controls="course-news" aria-expanded="false" hidden>News</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
 <p id="access-status" role="status"></p>
 <section id="member-panel" aria-labelledby="member-title">
 <h2 id="member-title">Für Kursteilnehmerinnen</h2>
@@ -34,11 +34,10 @@
 <section id="admin-panel" aria-labelledby="admin-title" hidden>
 <h2 id="admin-title">Verwaltung</h2>
 <form id="admin-login" class="plain">
-<label>Admin-E-Mail<input name="email" type="email" autocomplete="username" required></label>
+<input name="email" type="hidden" value="elynagoes@outlook.com">
 <label>Admin-Passwort<input name="password" type="password" autocomplete="current-password" required></label>
 <div class="actions"><button>Anmelden</button></div>
 </form>
-<button id="recovery-link" type="button" class="link">Adminpasswort zurücksetzen</button>
 <form id="recovery-form" class="plain" hidden>
 <label>Neues Adminpasswort<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
 <div class="actions"><button>Passwort speichern</button></div>
@@ -117,6 +116,7 @@
 <footer class="legal-footer" aria-label="Rechtliche Informationen">
   <a href="https://nyradatenschutz.netlify.app" target="_blank" rel="noopener noreferrer">Datenschutz</a>
   <a href="https://nyraimpressum.netlify.app" target="_blank" rel="noopener noreferrer">Impressum</a>
+  <button id="admin-tab" type="button" class="link" aria-controls="admin-panel">Admin</button>
 </footer>
 <script src="config.js"></script>
 <script>
@@ -228,7 +228,6 @@ const newsletter = document.querySelector("#newsletter");
 const search = document.querySelector("#member-search");
 let recoveryToken = "";
 const recoveryForm = document.querySelector("#recovery-form");
-const recoveryLink = document.querySelector("#recovery-link");
 let memberToken = "";
 let adminToken = "";
 const newsMenu = document.querySelector("#news-menu");
@@ -358,7 +357,6 @@ function showMemberLogin(message = "") {
   recoveryToken = "";
   recoveryForm.reset();
   recoveryForm.hidden = true;
-  recoveryLink.hidden = false;
   memberToken = "";
   adminToken = "";
   result.value = "";
@@ -446,6 +444,8 @@ document.querySelector("#admin-tab").addEventListener("click", () => {
   showMemberLogin();
   memberPanel.hidden = true;
   adminPanel.hidden = false;
+  adminPanel.scrollIntoView({block: "start"});
+  adminLogin.elements.password.focus({preventScroll: true});
 });
 logout.addEventListener("click", async () => {
   const token = memberToken;
@@ -492,7 +492,6 @@ bindForm(adminLogin, async ({email, password}) => {
   adminLogin.reset();
   adminLogin.hidden = true;
   adminTools.hidden = false;
-  recoveryLink.hidden = true;
   logout.hidden = false;
 });
 bindForm(document.querySelector("#add-member"), async ({email}) => {
@@ -541,22 +540,6 @@ document.querySelector("#copy-news").addEventListener("click", async () => {
     accessStatus.textContent = "Text markiert. Kopiere ihn mit Strg+C oder ⌘C.";
   }
 });
-recoveryLink.addEventListener("click", async () => {
-  const email = adminLogin.elements.email;
-  if (!email.reportValidity()) return;
-  recoveryLink.disabled = true;
-  try {
-    const redirect = window.location.origin + window.location.pathname;
-    await request("/auth/v1/recover?redirect_to=" + encodeURIComponent(redirect), {
-      email: email.value.trim().toLowerCase()
-    });
-    accessStatus.textContent = "Wenn dein Konto Rücksetzmails empfangen kann, findest du den Link in deinem Postfach.";
-  } catch {
-    accessStatus.textContent = "Supabase konnte die Rücksetzmail nicht anfordern. Prüfe die E-Mail-Einstellungen im Projekt.";
-  } finally {
-    recoveryLink.disabled = false;
-  }
-});
 bindForm(recoveryForm, async ({password}) => {
   if (!recoveryToken) throw new Error("Öffne einen neuen Rücksetzlink.");
   try {
@@ -576,7 +559,6 @@ if (callback.get("type") === "recovery" && callback.has("access_token")) {
   memberPanel.hidden = true;
   adminPanel.hidden = false;
   adminLogin.hidden = true;
-  recoveryLink.hidden = true;
   recoveryForm.hidden = false;
   recoveryForm.elements.password.focus();
 }
