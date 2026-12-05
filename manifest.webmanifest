@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "LIORA Move & Flow",
+  "short_name": "Move & Flow",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3eef6",
+  "theme_color": "#754496",
+  "icons": [
+    {
+      "src": "./move-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
