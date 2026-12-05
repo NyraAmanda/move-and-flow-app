@@ -17,11 +17,14 @@
 #news-posts p{white-space:pre-wrap;overflow-wrap:anywhere}
 .legal-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.25rem;padding:1rem;text-align:center}
 .legal-footer a{color:inherit;text-decoration:underline}
+#course-soundbank{margin:0 0 20px;scroll-margin-top:1rem;background:linear-gradient(135deg,#fff,#f3eef6)}
+#course-soundbank .sound-eyebrow{color:var(--purple);text-transform:uppercase;font-size:.76rem;font-weight:bold;letter-spacing:.12em}
+#course-soundbank .actions{align-items:center}
 </style>
 </head>
 <body><main>
 <header><div class="brand">Move &amp; Flow by Nyra</div><h1>Choreograph Expert</h1><p>Plane deinen KI-Dance und erstelle den Masterprompt für dein Dance Brief in ChatGPT.</p></header>
-<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="news-menu" type="button" class="link" aria-controls="course-news" aria-expanded="false" hidden>News</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
+<nav class="actions" aria-label="Zugang"><button id="member-tab" type="button">Kurszugang</button><button id="news-menu" type="button" class="link" aria-controls="course-news" aria-expanded="false" hidden>News</button><button id="soundbank-menu" type="button" class="link" aria-controls="course-soundbank" aria-expanded="false" hidden>♫ Soundbank</button><button id="logout" type="button" class="link" hidden>Abmelden</button></nav>
 <p id="access-status" role="status"></p>
 <section id="member-panel" aria-labelledby="member-title">
 <h2 id="member-title">Für Kursteilnehmerinnen</h2>
@@ -71,6 +74,14 @@
 <p id="publish-news-status" role="status"></p>
 </form>
 </div></div></div></section>
+<section id="course-soundbank" aria-labelledby="soundbank-title" hidden>
+<div class="sound-eyebrow">Move &amp; Flow · Musikbibliothek</div>
+<h2 id="soundbank-title">Dein Sound. Dein Move.</h2>
+<p>Stöbere durch die Soundbank nach Musikgenres und wähle den passenden Sound für deinen KI-Dance. Neu hinzugefügte Sounds findest du direkt im aktuellen OneDrive-Ordner.</p>
+<div class="actions"><a id="soundbank-link" class="link" target="_blank" rel="noopener noreferrer" hidden>Soundbank öffnen ↗</a><button id="soundbank-retry" type="button" class="link" hidden>Neu laden</button></div>
+<p id="soundbank-status" role="status"></p>
+<small>Die Soundbank öffnet sich in OneDrive. Bitte beachte die Nutzungsrechte der jeweiligen Musik.</small>
+</section>
 <div id="workspace" class="layout" hidden>
 <form id="dance">
 <h2>Dein Dance</h2>
@@ -422,7 +433,63 @@ async function request(path, data, token, method = "POST") {
 function rpc(name, data = {}, token) {
   return request("/rest/v1/rpc/" + name, data, token);
 }
+const soundbankMenu = document.querySelector("#soundbank-menu");
+const soundbankPanel = document.querySelector("#course-soundbank");
+const soundbankLink = document.querySelector("#soundbank-link");
+const soundbankStatus = document.querySelector("#soundbank-status");
+const soundbankRetry = document.querySelector("#soundbank-retry");
+let soundbankRequest = 0;
+function resetSoundbank() {
+  ++soundbankRequest;
+  soundbankMenu.hidden = true;
+  soundbankMenu.setAttribute("aria-expanded","false");
+  soundbankPanel.hidden = true;
+  soundbankLink.hidden = true;
+  soundbankLink.removeAttribute("href");
+  soundbankRetry.hidden = true;
+  soundbankStatus.textContent = "";
+}
+async function loadSoundbank() {
+  const token = memberToken;
+  if (!token || soundbankPanel.hidden) return;
+  const requestId = ++soundbankRequest;
+  soundbankLink.hidden = true;
+  soundbankLink.removeAttribute("href");
+  soundbankRetry.hidden = true;
+  soundbankStatus.textContent = "Soundbank wird geladen …";
+  try {
+    const value = await rpc("move_flow_soundbank", {session_token: token});
+    if (requestId !== soundbankRequest || token !== memberToken || soundbankPanel.hidden) return;
+    if (typeof value !== "string") throw new Error("no access");
+    const uri = new URL(value);
+    if (uri.protocol !== "https:" || uri.hostname !== "1drv.ms" || uri.username || uri.password) throw new Error("invalid destination");
+    soundbankLink.href = uri.href;
+    soundbankLink.hidden = false;
+    soundbankStatus.textContent = "Bereit zum Stöbern.";
+  } catch {
+    if (requestId !== soundbankRequest || token !== memberToken || soundbankPanel.hidden) return;
+    soundbankStatus.textContent = "Die Soundbank konnte nicht geöffnet werden. Lade sie erneut oder melde dich bei Bedarf neu an.";
+    soundbankRetry.hidden = false;
+  }
+}
+soundbankMenu.addEventListener("click", () => {
+  if (!memberToken) return;
+  if (!soundbankPanel.hidden) {
+    ++soundbankRequest;
+    soundbankPanel.hidden = true;
+    soundbankLink.hidden = true;
+    soundbankLink.removeAttribute("href");
+    soundbankMenu.setAttribute("aria-expanded","false");
+    return;
+  }
+  soundbankPanel.hidden = false;
+  soundbankMenu.setAttribute("aria-expanded","true");
+  soundbankPanel.scrollIntoView({block:"start"});
+  void loadSoundbank();
+});
+soundbankRetry.addEventListener("click", () => { void loadSoundbank(); });
 function showMemberLogin(message = "") {
+  resetSoundbank();
   recoveryToken = "";
   recoveryForm.reset();
   recoveryForm.hidden = true;
@@ -544,6 +611,7 @@ bindForm(document.querySelector("#member-login"), async ({email, password}) => {
   newsKey = "move-flow-news-v2:" + email.trim().toLowerCase();
   try { seenNews = Number(localStorage.getItem(newsKey)) || 0; } catch {}
   newsMenu.hidden = false;
+  soundbankMenu.hidden = false;
   courseNews.hidden = false;
   newsStatus.textContent = "News werden geladen …";
   void loadNews();
