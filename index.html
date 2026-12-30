@@ -110,22 +110,33 @@
 <label>Aktive Tänzer<input id="active" name="active" type="number" value="1" min="1" max="1" required></label>
 <div id="group" class="wide" hidden>
 <label>Wer tanzt?<input name="mapping" maxlength="500" placeholder="z. B. links und Mitte tanzen, rechts bleibt im Hintergrund"></label>
-<small>Füge bei mehreren Personen das Referenzbild zusammen mit dem Prompt in ChatGPT ein.</small>
+<small>Ordne jede Person eindeutig zu: z. B. Nyra in der Mitte, zwei Tänzerinnen links und rechts (aus Kamerasicht).</small>
 <label id="formation">Organisation (optional)<select name="formation"><option>Passend vorschlagen</option><option>Unison</option><option>Mirror</option><option>Canon</option><option>Ripple</option><option>Counter Movement</option><option>Lead / Support</option><option>Position Swap</option><option>Formation Change</option></select></label>
 </div>
-<label class="wide">Videomodell<select name="model" id="video-model" required aria-describedby="video-tip"><option value="">Modellversion auswählen</option><option value="Omni Flash 1.2" data-provider="Google Flow" data-tip="3–10 s ohne Abo, 3–15 s mit AI Plus, Pro oder Ultra. Für kurze, klar lesbare Tanzphrasen.">Omni Flash 1.2</option><option value="Seedance 2.0" data-provider="Higgsfield" data-tip="4–15 s bei Higgsfield. Für rhythmische Bewegung mit Bild-, Video- oder Audioreferenz, je nach Modus.">Seedance 2.0</option><option value="Seedance 2.5" data-provider="Higgsfield" data-tip="4–30 s bei Higgsfield. Für längere Tanzphrasen und Referenzen. Teste zuerst einen kurzen Abschnitt.">Seedance 2.5</option><option value="Kling 3.0" data-provider="Higgsfield" data-tip="3–15 s bei Higgsfield. Für überschaubare Choreografien mit Startbild.">Kling 3.0</option><option value="Kling 4.0" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield im Frames-Workflow. Für geplante Start- und Endposen.">Kling 4.0</option><option value="Kling 2.6" data-provider="Higgsfield" data-tip="5 oder 10 s bei Higgsfield. Für kurze Tanzphrasen.">Kling 2.6</option></select></label>
+<label class="wide">Videomodell<select name="model" id="video-model" required aria-describedby="video-tip"><option value="">Modellversion auswählen</option><option value="Happy Wan" data-provider="Higgsfield" data-tip="2–45 s bei Higgsfield. Für ein exaktes Startbild oder separate Referenzbilder, aber nicht beides im selben Render.">Happy Wan</option><option value="Kling 4.0" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield. Startbild im Image-to-Video-Modus; weitere Referenzen nur nach den Regeln des gewählten Modus.">Kling 4.0</option><option value="Seedance 2.6" data-provider="Higgsfield" data-tip="4–30 s bei Higgsfield. Omni-Reference kann Startbild und weitere Referenzen unterstützen.">Seedance 2.6</option></select></label>
 <label class="wide">Plattform<select name="provider" id="video-provider" required><option>Higgsfield</option><option>Google Flow</option><option>OpenArt</option><option>Kling AI</option><option>Andere / noch offen</option></select></label>
 <small id="video-tip" class="wide" aria-live="polite">Wähle ein Videomodell für Tipps zur Cliplänge.</small>
 <label class="wide">Moves, Hero-Moment oder weitere Wünsche (optional)<textarea name="notes" rows="3" maxlength="1200"></textarea></label>
 </div></fieldset>
-<button type="submit">Masterprompt erstellen</button>
+<fieldset><legend>Startbild &amp; Avatar-Konsistenz</legend><div class="grid">
+<label class="wide">Was hast du?<select name="startImage" id="start-image"><option value="Nano Banana 3">Startbild-Prompt mit Nano Banana 3</option><option value="Seedream 5.5">Startbild-Prompt mit Seedream 5.5</option><option value="Vorhanden">Ich habe bereits ein passendes Startbild</option></select></label>
+<label>Videoformat<select name="aspect" id="dance-aspect"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+<label>Look &amp; Umgebung (optional)<input name="look" maxlength="400" placeholder="z. B. Streetdance, urbanes Studio, kontrastreiches Licht"></label>
+<label class="wide">Outfits &amp; Avatar-Zuordnung (optional)<textarea name="visuals" rows="3" maxlength="700" placeholder="z. B. Nyra in der Mitte, rotes Outfit; Tänzerin B rechts, Tänzerin C links"></textarea></label>
+<small class="wide">Wenn du einen Avatar hast: Lade ein klares Gesichtsporträt pro Person als Identitätsreferenz ins Bildtool. Verknüpfe gespeicherte Elemente, wenn das gewählte Tool sie unterstützt. Das fertige Ganzkörper-Startbild wird anschliessend zur Videoreferenz. Ob zusätzliche Avatarbilder möglich sind, hängt vom Videomodus ab.</small>
+</div></fieldset>
+<fieldset><legend>Optional · Creator Editor</legend><label class="wide" style="display:flex;align-items:flex-start;gap:10px"><input name="creatorEditor" type="checkbox" value="Ja" style="width:auto;margin-top:6px"><span>Eigenen Track später passend ins fertige Tanzvideo einbauen</span></label><small>Upload von Video + eigener/lizenzierter Musik. Der Editor analysiert Beat und Bildrhythmus, stimmt Schnitte ab und exportiert nach Möglichkeit eine MP4. Kein automatischer Render und keine automatische Musikbeschaffung.</small></fieldset>
+<button type="submit">Prompts erstellen</button>
 </form>
 <section aria-labelledby="result-title">
 <h2 id="result-title">Dein Masterprompt</h2>
-<p>Öffne einen Chat mit Websuche und füge den Masterprompt ein. Der Chat prüft dein Videotool und begleitet dich vom Startbild bis zum fertigen Video.</p>
+<p>Erstelle zuerst dein Startbild oder verwende ein vorhandenes. Danach begleitet dich der Dance-Masterprompt in ChatGPT durch die Choreografie und den Videoprompt.</p>
+<div id="start-output" hidden><h3>1 · Dein Startbild-Prompt</h3><p id="start-output-hint"></p><textarea id="start-result" aria-label="Startbild-Prompt" readonly rows="10"></textarea><div class="actions"><button id="copy-start" type="button">Startbild-Prompt kopieren</button></div><small>Füge die passenden Avatarreferenzen im Bildtool hinzu. Kontrolliere das fertige Bild: genau die gewünschte Personenzahl, vollständige Füsse, keine überlappenden Körper oder wechselnden Identitäten.</small></div>
+<h3>2 · Dein Dance-Masterprompt</h3>
 <textarea id="result" aria-label="Fertiger Masterprompt" readonly placeholder="Hier erscheint dein Masterprompt."></textarea>
 <div class="actions"><button id="copy" type="button" disabled>Prompt kopieren</button><a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen</a></div>
 <p id="status" role="status"></p>
+<div id="editor-output" hidden><h3>3 · Dein Creator-Editor-Prompt</h3><p>Erst nach dem Rendern: fertiges Video und deinen eigenen Track in ChatGPT hochladen.</p><textarea id="editor-result" aria-label="Creator-Editor-Prompt" readonly rows="8"></textarea><div class="actions"><button id="copy-editor" type="button">Creator-Editor-Prompt kopieren</button></div></div>
 </section></div>
 <details id="course-news" hidden>
 <summary>News</summary>
@@ -139,6 +150,7 @@
   <button id="admin-tab" type="button" class="link" aria-controls="admin-panel">Admin</button>
 </footer>
 <script src="config.js"></script>
+<script src="move-workflow.js"></script>
 <script>
 const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
 const form = document.querySelector("#dance");
@@ -170,6 +182,21 @@ const active = document.querySelector("#active");
 const result = document.querySelector("#result");
 const copy = document.querySelector("#copy");
 const status = document.querySelector("#status");
+const startOutput = document.querySelector("#start-output");
+const startResult = document.querySelector("#start-result");
+const editorOutput = document.querySelector("#editor-output");
+const editorResult = document.querySelector("#editor-result");
+function clearExtraPrompts(){startOutput.hidden=true;startResult.value="";editorOutput.hidden=true;editorResult.value="";}
+function fillExtraPrompts(data){
+  startResult.value=MoveWorkflow.startPrompt(data);
+  startOutput.hidden=!startResult.value;
+  document.querySelector("#start-output-hint").textContent=startResult.value ? "Bildmodell: "+data.startImage+" · "+data.aspect : "";
+  editorResult.value=MoveWorkflow.editorPrompt(data);
+  editorOutput.hidden=!editorResult.value;
+}
+async function copyExtra(el,label){if(!el.value)return;try{await navigator.clipboard.writeText(el.value);status.textContent=label+" kopiert."}catch{el.focus();el.select();status.textContent="Text markiert. Kopiere ihn mit Strg+C oder ⌘C."}}
+document.querySelector("#copy-start").addEventListener("click",()=>copyExtra(startResult,"Startbild-Prompt"));
+document.querySelector("#copy-editor").addEventListener("click",()=>copyExtra(editorResult,"Creator-Editor-Prompt"));
 for (const name of ["Passend vorschlagen", ...danceStyles, "Eigener Tanzstil"]) {
   style.add(new Option(name));
 }
@@ -187,6 +214,7 @@ form.addEventListener("input", () => {
   syncFields();
   if (result.value) {
     result.value = "";
+    clearExtraPrompts();
     copy.disabled = true;
     status.textContent = "Auswahl geändert. Erstelle den Masterprompt erneut.";
   }
@@ -207,7 +235,8 @@ form.addEventListener("submit", async event => {
   status.textContent = "Masterprompt wird erstellt …";
   try {
     const inputs = JSON.stringify(data);
-    const prompt = await rpc("move_flow_prompt", {session_token: memberToken, inputs: data});
+    const {startImage,aspect,look,visuals,creatorEditor,...danceData}=data;
+    const prompt = await rpc("move_flow_prompt", {session_token: memberToken, inputs: danceData});
     if (inputs !== JSON.stringify(Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, value.trim()])))) {
       status.textContent = "Auswahl geändert. Erstelle den Masterprompt erneut.";
       return;
@@ -216,7 +245,8 @@ form.addEventListener("submit", async event => {
       showMemberLogin("Bitte melde dich erneut an.");
       return;
     }
-    result.value = prompt;
+    result.value = MoveWorkflow.dancePrompt(prompt,data);
+    fillExtraPrompts(data);
     copy.disabled = false;
     status.textContent = "Dein Masterprompt ist bereit.";
     result.focus();
@@ -504,6 +534,7 @@ function showMemberLogin(message = "") {
   memberToken = "";
   adminToken = "";
   result.value = "";
+  clearExtraPrompts();
   copy.disabled = true;
   status.textContent = "";
   workspace.hidden = true;
