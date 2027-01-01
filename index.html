@@ -517,6 +517,15 @@ async function loadSoundbank() {
     soundbankRetry.hidden = false;
   }
 }
+// Deep link for VideoCoach's Move & Flow format card; keep the existing RPC and access gate.
+const soundbankDeepLink = new URLSearchParams(window.location.search).get("section") === "soundbank";
+function openSoundbank() {
+  if (!memberToken || !soundbankPanel.hidden) return;
+  soundbankPanel.hidden = false;
+  soundbankMenu.setAttribute("aria-expanded","true");
+  soundbankPanel.scrollIntoView({block:"start"});
+  void loadSoundbank();
+}
 soundbankMenu.addEventListener("click", () => {
   if (!memberToken) return;
   if (!soundbankPanel.hidden) {
@@ -527,10 +536,7 @@ soundbankMenu.addEventListener("click", () => {
     soundbankMenu.setAttribute("aria-expanded","false");
     return;
   }
-  soundbankPanel.hidden = false;
-  soundbankMenu.setAttribute("aria-expanded","true");
-  soundbankPanel.scrollIntoView({block:"start"});
-  void loadSoundbank();
+  openSoundbank();
 });
 soundbankRetry.addEventListener("click", () => { void loadSoundbank(); });
 function showMemberLogin(message = "") {
@@ -667,6 +673,7 @@ bindForm(document.querySelector("#member-login"), async ({email, password}) => {
   memberPanel.hidden = true;
   workspace.hidden = false;
   logout.hidden = false;
+  if (soundbankDeepLink) openSoundbank();
 });
 bindForm(adminLogin, async ({email, password}) => {
   const data = await request("/auth/v1/token?grant_type=password", {email: email.trim().toLowerCase(), password});
