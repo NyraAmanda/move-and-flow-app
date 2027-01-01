@@ -113,7 +113,7 @@
 <small>Ordne jede Person eindeutig zu: z. B. Nyra in der Mitte, zwei Tänzerinnen links und rechts (aus Kamerasicht).</small>
 <label id="formation">Organisation (optional)<select name="formation"><option>Passend vorschlagen</option><option>Unison</option><option>Mirror</option><option>Canon</option><option>Ripple</option><option>Counter Movement</option><option>Lead / Support</option><option>Position Swap</option><option>Formation Change</option></select></label>
 </div>
-<label class="wide">Videomodell<select name="model" id="video-model" required aria-describedby="video-tip"><option value="">Modellversion auswählen</option><option value="Happy Wan" data-provider="Higgsfield" data-tip="2–45 s bei Higgsfield. Für ein exaktes Startbild oder separate Referenzbilder, aber nicht beides im selben Render.">Happy Wan</option><option value="Kling 4.0" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield. Startbild im Image-to-Video-Modus; weitere Referenzen nur nach den Regeln des gewählten Modus.">Kling 4.0</option><option value="Seedance 2.6" data-provider="Higgsfield" data-tip="4–30 s bei Higgsfield. Omni-Reference kann Startbild und weitere Referenzen unterstützen.">Seedance 2.6</option></select></label>
+<label class="wide">Videomodell<select name="model" id="video-model" required aria-describedby="video-tip"><option value="">Modellversion auswählen</option><option value="Happy Wan" data-provider="Higgsfield" data-tip="2–45 s bei Higgsfield. Für ein exaktes Startbild oder separate Referenzbilder, aber nicht beides im selben Render.">Happy Wan</option><option value="Kling 4.0" data-provider="Higgsfield" data-tip="3–30 s bei Higgsfield. Startbild im Image-to-Video-Modus; weitere Referenzen nur nach den Regeln des gewählten Modus.">Kling 4.0</option><option value="Seedance 2.6" data-provider="Higgsfield" data-tip="4–30 s bei Higgsfield. Omni-Reference kann Startbild und weitere Referenzen unterstützen.">Seedance 2.6</option><option value="Gemini Omni Flash 1.2" data-provider="Google Flow" data-tip="Google Flow: 3–10 s ohne Google-AI-Abo, bis 15 s mit Plus/Pro/Ultra. 9:16 oder 16:9. Frames oder Ingredients (Identitäts- und kurze Bewegungsreferenzen); Verfügbarkeit und Credits prüfen. Bei Tanz zuerst kurze Sequenz testen.">Gemini Omni Flash 1.2</option></select></label>
 <label class="wide">Plattform<select name="provider" id="video-provider" required><option>Higgsfield</option><option>Google Flow</option><option>OpenArt</option><option>Kling AI</option><option>Andere / noch offen</option></select></label>
 <small id="video-tip" class="wide" aria-live="polite">Wähle ein Videomodell für Tipps zur Cliplänge.</small>
 <label class="wide">Moves, Hero-Moment oder weitere Wünsche (optional)<textarea name="notes" rows="3" maxlength="1200"></textarea></label>
@@ -150,15 +150,22 @@
   <button id="admin-tab" type="button" class="link" aria-controls="admin-panel">Admin</button>
 </footer>
 <script src="config.js"></script>
-<script src="move-workflow.js"></script>
+<script src="move-workflow.js?v=omni-1.2"></script>
 <script>
 const danceStyles = ["Hip-Hop / Choreography", "Commercial Dance", "Afrobeats / Afro Fusion", "Amapiano", "Dancehall", "House Dance", "Popping", "Locking", "Waacking", "Vogue / Vogue-inspired", "Krump", "Contemporary", "Lyrical", "Jazz / Jazz-Fusion", "Ballet / Ballet-inspired", "Reggaeton", "Salsa", "Bachata"];
 const form = document.querySelector("#dance");
 const videoModel = document.querySelector("#video-model");
 const videoProvider = document.querySelector("#video-provider");
 const videoTip = document.querySelector("#video-tip");
+const danceAspect = document.querySelector("#dance-aspect");
+function syncOmniAspect() {
+  const omni = videoModel.value === "Gemini Omni Flash 1.2" && videoProvider.value === "Google Flow";
+  danceAspect.setCustomValidity(omni && danceAspect.value === "1:1" ? "Gemini Omni Flash in Google Flow unterstützt 9:16 oder 16:9. Bitte ein passendes Format wählen." : "");
+}
+danceAspect.addEventListener("change", syncOmniAspect);
 
 function showVideoTip() {
+  syncOmniAspect();
   const option = videoModel.selectedOptions[0];
   if (!option.dataset.tip) {
     videoTip.textContent = "Wähle ein Videomodell für Tipps zur Cliplänge.";
@@ -236,7 +243,7 @@ form.addEventListener("submit", async event => {
   try {
     const inputs = JSON.stringify(data);
     const {startImage,aspect,look,visuals,creatorEditor,...danceData}=data;
-    const prompt = await rpc("move_flow_prompt", {session_token: memberToken, inputs: danceData});
+    const prompt = await rpc("move_flow_prompt", {session_token: memberToken, inputs: MoveWorkflow.serverInputs(danceData)});
     if (inputs !== JSON.stringify(Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, value.trim()])))) {
       status.textContent = "Auswahl geändert. Erstelle den Masterprompt erneut.";
       return;
